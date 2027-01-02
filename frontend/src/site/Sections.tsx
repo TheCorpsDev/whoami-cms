@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Icon } from '../components/Icon'
-import { currentJob, experienceLength, highlightParts, stackSize } from '../lib/derived'
+import { currentJob, cvFileName, experienceLength, highlightParts, stackSize, storeName } from '../lib/derived'
 import { useLang } from '../lib/lang'
 import { SKILL_LEVELS, skillLevel } from '../lib/skills'
 import { LANGUAGE_STEPS, levelLabel, levelSteps } from '../lib/languages'
@@ -55,7 +55,7 @@ function ProfileCard({ data }: { data: Portfolio }) {
         {languages && <div><dt>{ui.facts.languages}</dt><dd>{languages}</dd></div>}
       </dl>
       <div className="id-card-actions">
-        {profile.cv_url && <a className="btn btn-primary" href={profile.cv_url} download><Icon name="download" size={16} />{ui.downloadCv}</a>}
+        {profile.cv_url && <a className="btn btn-primary" href={profile.cv_url} download={cvFileName(profile.name)}><Icon name="download" size={16} />{ui.downloadCv}</a>}
         {profile.github_url && <a className="btn btn-ghost btn-icon" href={profile.github_url} aria-label="GitHub" target="_blank" rel="noreferrer"><Icon name="github" size={18} /></a>}
         {profile.linkedin_url && <a className="btn btn-ghost btn-icon" href={profile.linkedin_url} aria-label="LinkedIn" target="_blank" rel="noreferrer"><Icon name="linkedin" size={18} /></a>}
       </div>
@@ -218,11 +218,12 @@ export function Experience({ data, num }: { data: Portfolio; num: number }) {
 
 function ProjectLinks({ project }: { project: Project }) {
   const { ui } = useLang()
-  if (!project.repo_url && !project.demo_url && !project.package_url) return null
+  if (!project.repo_url && !project.demo_url && !project.store_url && !project.package_url) return null
   return (
     <div className="project-links">
       {project.repo_url && <a href={project.repo_url} target="_blank" rel="noreferrer">{ui.repo}</a>}
       {project.demo_url && <a href={project.demo_url} target="_blank" rel="noreferrer">{ui.demo} ↗</a>}
+      {project.store_url && <a href={project.store_url} target="_blank" rel="noreferrer">{storeName(project.store_url) ?? ui.store} ↗</a>}
       {project.package_url && <a href={project.package_url} target="_blank" rel="noreferrer">{ui.package} ↗</a>}
     </div>
   )
@@ -261,6 +262,7 @@ export function Projects({ data, num }: { data: Portfolio; num: number }) {
             <div className="featured-actions">
               {featured.repo_url && <a className="btn btn-primary" href={featured.repo_url} target="_blank" rel="noreferrer"><Icon name="github" />{ui.code}</a>}
               {featured.demo_url && <a className="btn btn-ghost" href={featured.demo_url} target="_blank" rel="noreferrer">{ui.demo} ↗</a>}
+              {featured.store_url && <a className="btn btn-ghost" href={featured.store_url} target="_blank" rel="noreferrer">{storeName(featured.store_url) ?? ui.store} ↗</a>}
               {featured.package_url && <a className="btn btn-ghost" href={featured.package_url} target="_blank" rel="noreferrer">{ui.package} ↗</a>}
             </div>
           </div>

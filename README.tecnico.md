@@ -103,7 +103,7 @@ Per cambiare la password: `php artisan admin:hash-password` (almeno 12 caratteri
 |---|---|
 | **Profilo** | Nome, ruolo, frasi della hero, presentazione breve, testo e frase d'apertura dell'About, tre punti di forza, lingue (livelli CEFR), contatti, badge «aperto a nuove opportunità», foto e CV. |
 | **Esperienza** | Ruolo, azienda, date, descrizione, tecnologie e «progetti seguiti». Una riga con un indirizzo tra parentesi diventa un link. |
-| **Progetti** | Nome, etichetta, categoria, descrizione, caratteristiche, tecnologie, link a repository, demo e pacchetto. Il primo progetto «in evidenza» diventa la card grande. |
+| **Progetti** | Nome, etichetta, categoria, descrizione, caratteristiche, tecnologie, link a repository, demo, store e pacchetto. Il pulsante dello store prende il nome dal link (Microsoft Store, App Store, Google Play). Il primo progetto «in evidenza» diventa la card grande. |
 | **Formazione** | Titolo, istituto, date, voto. Un percorso passato si nasconde invece di eliminarlo. |
 | **Certificazioni** | Nome, ente, data, codice credenziale e link di verifica. |
 | **Competenze** | Gruppi con voci e un livello (base, intermedio, avanzato, esperto). |

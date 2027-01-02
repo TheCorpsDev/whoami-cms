@@ -58,7 +58,7 @@ const projects: ListConfig<Project> = {
   description: 'Ordine, visibilità e contenuto delle card dei progetti. Il primo "in evidenza" diventa la card grande.',
   addLabel: 'Nuovo progetto',
   emptyText: 'Nessun progetto',
-  blank: () => ({ id: 0, slug: '', name: '', label: noText(), category: 'app', description: noText(), features: noText(), tech: [], repo_url: null, demo_url: null, package_url: null, featured: false, visible: true }),
+  blank: () => ({ id: 0, slug: '', name: '', label: noText(), category: 'app', description: noText(), features: noText(), tech: [], repo_url: null, demo_url: null, store_url: null, package_url: null, featured: false, visible: true }),
   itemTitle: (x) => x.name || 'Senza nome',
   itemSub: (x) => `${x.label.it || x.category} · ${x.tech.slice(0, 3).join(', ')}`,
   itemBadge: (x) => (x.featured ? <span aria-label="In evidenza" style={{ color: 'var(--amber)' }}>★</span> : null),
@@ -84,6 +84,7 @@ const projects: ListConfig<Project> = {
         <TransField label="Funzionalità" path="features" wide multiline value={x.features} onChange={(v) => set('features', v)} hint="Una per riga. Compaiono nella card grande se il progetto è in evidenza." />
         <TextField label="Repository" path="repo_url" type="url" value={x.repo_url} onChange={(v) => set('repo_url', v || null)} placeholder="https://github.com/…" />
         <TextField label="Demo" path="demo_url" type="url" value={x.demo_url} onChange={(v) => set('demo_url', v || null)} placeholder="https://…" />
+        <TextField label="Store (Microsoft Store, Google Play…)" path="store_url" type="url" value={x.store_url} onChange={(v) => set('store_url', v || null)} placeholder="https://apps.microsoft.com/detail/…" />
         <TextField label="Pacchetto (Packagist, npm…)" path="package_url" type="url" value={x.package_url} onChange={(v) => set('package_url', v || null)} placeholder="https://packagist.org/packages/…" />
       </div>
       <div className="toggles">

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Icon } from '../components/Icon'
-import { currentJob } from '../lib/derived'
+import { currentJob, cvFileName } from '../lib/derived'
 import { useLang } from '../lib/lang'
 import type { Portfolio } from '../types'
 
@@ -149,7 +149,7 @@ export function Hero({ data }: { data: Portfolio }) {
         <div className="hero-actions fu" style={{ animationDelay: '.6s' }}>
           <a className="btn btn-primary" href="#progetti">{ui.seeProjects}<Icon name="arrowRight" /></a>
           {profile.cv_url && (
-            <a className="btn btn-ghost" href={profile.cv_url} download><Icon name="download" size={17} />{ui.downloadCv}</a>
+            <a className="btn btn-ghost" href={profile.cv_url} download={cvFileName(profile.name)}><Icon name="download" size={17} />{ui.downloadCv}</a>
           )}
           {profile.github_url && (
             <a className="btn btn-ghost btn-icon" href={profile.github_url} aria-label="GitHub" target="_blank" rel="noreferrer"><Icon name="github" size={19} /></a>

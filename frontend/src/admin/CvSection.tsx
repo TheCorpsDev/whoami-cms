@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { ApiError } from '../lib/api'
+import { cvFileName } from '../lib/derived'
 import type { CvDetails, Locale, Portfolio, Profile } from '../types'
 import { ErrorsContext, useAdminApi, useToast } from './context'
 import { ChoiceField, DateField, Panel, TextField, Toggle } from './fields'
@@ -59,7 +60,7 @@ export function CvSection() {
     return buildCv({ data, details: version === 'full' ? admin.cv_details ?? {} : null, locale, options })
   }
 
-  const fileName = () => `CV-${(data?.profile.name ?? 'cv').replace(/\s+/g, '-')}-${locale}.pdf`
+  const fileName = () => cvFileName(data?.profile.name ?? '')
 
   async function run(version: Version, kind: Exclude<Action, 'publish'>): Promise<void>
   async function run(version: 'public', kind: 'publish'): Promise<void>
