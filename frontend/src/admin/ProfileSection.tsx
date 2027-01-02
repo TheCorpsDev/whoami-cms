@@ -126,6 +126,7 @@ export function ProfileSection() {
                 <span className="panel-hint">{profile.cv_url ? (
                   <>Caricato{profile.cv_size ? ` · ${formatSize(profile.cv_size)}` : ''} · <a href={profile.cv_url} target="_blank" rel="noreferrer">apri ↗</a></>
                 ) : 'Nessun file: il pulsante "Scarica il CV" è nascosto'}</span>
+                <span className="panel-hint">Chiunque visiti il sito può scaricarlo: non metterci indirizzo, telefono o altri dati riservati.</span>
                 <div className="file-actions">
                   <label className="btn btn-ghost file-btn" style={{ minHeight: 40, fontSize: 14 }}>
                     <Icon name="upload" size={15} />Carica PDF
