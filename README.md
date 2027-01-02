@@ -44,7 +44,7 @@ whoami-cms is a personal portfolio for developers that you own and edit from a *
 - **One password**, set as a hash in the environment, with a lockout after repeated failures.
 - **Everything editable** in sections: profile, experience, projects, education, certifications, skills and languages. Reorder with the arrows, hide an item, mark a project as featured, switch the availability badge.
 - **Photo and CV upload**; the CV download button shows the file size.
-- **CV generator**: from the same content, in Italian or English, it builds a clean two-column PDF right in your browser, in two versions: **full**, with e-mail, phone, address and date of birth, to download and send to whoever you want; and **public**, without private details, the only one that can be published as the site's CV.
+- **CV generator**: from the same content, in Italian or English, it builds a clean two-column PDF right in your browser, in two versions: **full**, with e-mail, phone, address and date of birth, to download and send to whoever you want; and **public**, without private details, the only one that can be published as the site's CV. Once published, it updates itself whenever you change the content.
 - **Italian and English tabs** on every text. With a DeepL key, empty English texts are translated on save and flagged *to review* until you approve them.
 - **Messages inbox** for the contact form: mark as read, delete, reply.
 - **Backup and restore** of the whole database with two clicks.

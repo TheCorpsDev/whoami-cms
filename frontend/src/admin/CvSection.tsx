@@ -3,9 +3,10 @@ import { Icon } from '../components/Icon'
 import { ApiError } from '../lib/api'
 import { cvFileName } from '../lib/derived'
 import type { CvDetails, Locale, Portfolio, Profile } from '../types'
-import { ErrorsContext, useAdminApi, useToast } from './context'
+import { ErrorsContext, useAdminApi, usePublishedCv, useToast } from './context'
 import { ChoiceField, DateField, Panel, TextField, Toggle } from './fields'
 import type { CvOptions } from './cv/buildCv'
+import { publishCv } from './cv/publish'
 
 /** Pre-filled in the form until the admin writes their own. */
 const DEFAULT_PRIVACY_NOTICE = 'Autorizzo il trattamento dei miei dati personali presenti nel CV ai sensi dell’art. 13 d. lgs. 30 giugno 2003 n. 196 - “Codice in materia di protezione dei dati personali” e dell’art. 13 GDPR 679/16 - “Regolamento europeo sulla protezione dei dati personali”.'
@@ -24,6 +25,8 @@ const GENDERS = [
 type Version = 'full' | 'public'
 type Action = 'preview' | 'download' | 'publish'
 
+const formatDate = (iso: string) => new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+
 const formatSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /**
@@ -34,6 +37,7 @@ const formatSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).t
 export function CvSection() {
   const call = useAdminApi()
   const notify = useToast()
+  const published = usePublishedCv()
   const [data, setData] = useState<Portfolio | null>(null)
   const [admin, setAdmin] = useState<Profile | null>(null)
   const [locale, setLocale] = useState<Locale>('it')
@@ -49,6 +53,11 @@ export function CvSection() {
     Promise.all([call<Portfolio>('/api/portfolio'), call<Profile>('/api/admin/profile')])
       .then(([portfolio, profile]) => {
         setData(portfolio)
+        if (profile.cv_source) {
+          const { locale, photo, projects, certifications } = profile.cv_source
+          setLocale(locale)
+          setOptions({ photo, projects, certifications })
+        }
         setAdmin({ ...profile, cv_details: { ...profile.cv_details, privacy_notice: profile.cv_details?.privacy_notice || DEFAULT_PRIVACY_NOTICE } })
       })
       .catch((err) => notify(err instanceof Error ? err.message : String(err), true))
@@ -69,15 +78,12 @@ export function CvSection() {
     // The preview opens a tab: do it now, inside the click, or the browser blocks it.
     const tab = kind === 'preview' ? window.open('', '_blank') : null
     try {
-      const blob = await build(version)
       if (kind === 'publish') {
-        const body = new FormData()
-        body.append('cv', new File([blob], fileName(), { type: 'application/pdf' }))
-        const updated = await call<Profile>('/api/admin/profile/cv', { method: 'POST', body })
-        setAdmin((p) => (p ? { ...p, cv_url: updated.cv_url, cv_size: updated.cv_size } : p))
+        if (!data) throw new Error('Dati non ancora caricati')
+        await publishCv(call, data, locale, options)
         notify(`CV ${locale === 'it' ? 'in italiano' : 'in inglese'} pubblicato sul sito`)
       } else {
-        const url = URL.createObjectURL(blob)
+        const url = URL.createObjectURL(await build(version))
         if (kind === 'preview' && tab) {
           tab.location.href = url
         } else {
@@ -163,7 +169,7 @@ export function CvSection() {
           </div>
           <div className="cv-version">
             <h3>Pubblico</h3>
-            <span className="panel-hint">Senza dati riservati: al loro posto la città e il rimando al modulo contatti. È quello che i visitatori scaricano dal sito.</span>
+            <span className="panel-hint">Senza dati riservati: al loro posto la città e il rimando al modulo contatti. È quello che i visitatori scaricano dal sito: pubblicalo una volta, poi si aggiorna da solo.</span>
             <div className="file-actions">
               <button type="button" className="btn btn-ghost" disabled={!data || busy !== null} onClick={() => run('public', 'preview')}>
                 <Icon name="fileText" size={16} />{busy === 'public-preview' ? 'Creo il PDF…' : 'Anteprima'}
@@ -197,9 +203,12 @@ export function CvSection() {
       </Panel>
 
       <Panel title="CV pubblicato">
-        {admin?.cv_url ? (
+        {published?.cv_url ? (
           <span className="panel-hint">
-            <a href={admin.cv_url} target="_blank" rel="noreferrer">Apri il CV attuale</a>{admin.cv_size ? ` · ${formatSize(admin.cv_size)}` : ''}. «Pubblica sul sito» lo sostituisce. Se ne carichi uno tuo da Profilo, chiunque potrà leggere tutto quello che contiene.
+            <a href={published.cv_url} target="_blank" rel="noreferrer">Apri il CV attuale</a>{published.cv_size ? ` · ${formatSize(published.cv_size)}` : ''}.{' '}
+            {published.cv_source
+              ? `In ${published.cv_source.locale === 'it' ? 'italiano' : 'inglese'}, aggiornato il ${formatDate(published.cv_source.updated_at)}. Quando salvi una modifica ai contenuti del sito si aggiorna da solo.`
+              : 'Caricato a mano: non si aggiorna da solo. Per averlo sempre aggiornato usa «Pubblica sul sito», che lo sostituisce.'}
           </span>
         ) : (
           <span className="panel-hint">Nessun CV pubblicato: il pulsante «Scarica il CV» del sito è nascosto.</span>

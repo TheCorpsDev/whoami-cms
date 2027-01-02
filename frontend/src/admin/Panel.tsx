@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { api, ApiError } from '../lib/api'
 import type { Message } from '../types'
 import { BackupSection } from './BackupSection'
-import { CallContext, type Call } from './context'
+import { CallContext, PublishedCvContext, useToast, type Call, type PublishedCv } from './context'
+import { changesCv, createCvSync } from './cv/publish'
 import { CvSection } from './CvSection'
 import { ListSection } from './ListSection'
 import { LISTS } from './lists'
@@ -26,21 +27,47 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]['id']
 
+/** API call of the panel: an expired session goes back to the login, and every profile answer carries the CV of the site. */
+const createRequest = (onUnauthorized: () => void, onCv: (cv: PublishedCv) => void): Call => async <T,>(path: string, init?: Parameters<Call>[1]) => {
+  try {
+    const result = await api<T>(path, init)
+    if (path.startsWith('/api/admin/profile')) onCv(result as PublishedCv)
+    return result
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) onUnauthorized()
+    throw e
+  }
+}
+
 export default function Panel({ onLogout, onUnauthorized }: { onLogout: () => void; onUnauthorized: () => void }) {
   const params = useParams()
   const section = (SECTIONS.find((s) => s.id === params['*']?.split('/')[0])?.id ?? 'profilo') as SectionId
   const [unread, setUnread] = useState(0)
 
+  const [publishedCv, setPublishedCv] = useState<PublishedCv | null>(null)
+  const notify = useToast()
+
+  const request = useMemo(() => createRequest(onUnauthorized, setPublishedCv), [onUnauthorized])
+
+  const cvSync = useMemo(
+    () => createCvSync(request, (e) => {
+      if (!(e instanceof ApiError && e.status === 401)) notify(`CV del sito non aggiornato (${e instanceof Error ? e.message : String(e)}): riprovo alla prossima modifica o quando riapri l'admin`, true)
+    }),
+    [request, notify],
+  )
+
+  useEffect(() => {
+    cvSync.start()
+    return cvSync.stop
+  }, [cvSync])
+
   const call = useCallback<Call>(
-    async (path, init) => {
-      try {
-        return await api(path, init)
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) onUnauthorized()
-        throw e
-      }
+    async <T,>(path: string, init?: Parameters<Call>[1]) => {
+      const result = await request<T>(path, init)
+      if (changesCv(path, init?.method)) cvSync.changed()
+      return result
     },
-    [onUnauthorized],
+    [request, cvSync],
   )
 
   const refreshUnread = useCallback(() => {
@@ -63,6 +90,7 @@ export default function Panel({ onLogout, onUnauthorized }: { onLogout: () => vo
 
   return (
     <CallContext.Provider value={call}>
+    <PublishedCvContext.Provider value={publishedCv}>
       <header className="admin-top">
         <div className="admin-top-inner">
           <span className="brand"><span className="monogram">{SITE.initials}</span><span>admin</span></span>
@@ -102,6 +130,7 @@ export default function Panel({ onLogout, onUnauthorized }: { onLogout: () => vo
           {section === 'backup' && <BackupSection />}
         </main>
       </div>
+    </PublishedCvContext.Provider>
     </CallContext.Provider>
   )
 }

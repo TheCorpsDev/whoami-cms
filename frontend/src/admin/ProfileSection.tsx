@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon'
 import { ApiError } from '../lib/api'
 import { LANGUAGE_LEVELS, LANGUAGE_STEPS, levelLabel, levelSteps, type LanguageLevel } from '../lib/languages'
 import type { Profile, Translated } from '../types'
-import { ErrorsContext, ReviewContext, useAdminApi, useToast } from './context'
+import { ErrorsContext, ReviewContext, useAdminApi, usePublishedCv, useToast } from './context'
 import { Panel, TagsField, TextField, Toggle, TransField } from './fields'
 import { savedMessage } from './messages'
 
@@ -14,6 +14,7 @@ const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math
 export function ProfileSection() {
   const call = useAdminApi()
   const notify = useToast()
+  const cv = usePublishedCv()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [busy, setBusy] = useState(false)
@@ -60,7 +61,7 @@ export function ProfileSection() {
     body.append(kind, file)
     try {
       const updated = await call<Profile>(`/api/admin/profile/${kind}`, { method: 'POST', body })
-      setProfile((p) => (p ? { ...p, photo_url: updated.photo_url, cv_url: updated.cv_url, cv_size: updated.cv_size } : p))
+      setProfile((p) => (p ? { ...p, photo_url: updated.photo_url } : p))
       notify(kind === 'photo' ? 'Foto aggiornata' : 'CV caricato')
     } catch (err) {
       notify(err instanceof Error ? err.message : String(err), true)
@@ -71,7 +72,7 @@ export function ProfileSection() {
     if (!window.confirm(kind === 'photo' ? 'Rimuovere la foto?' : 'Rimuovere il CV?')) return
     try {
       const updated = await call<Profile>(`/api/admin/profile/${kind}`, { method: 'DELETE' })
-      setProfile((p) => (p ? { ...p, photo_url: updated.photo_url, cv_url: updated.cv_url, cv_size: updated.cv_size } : p))
+      setProfile((p) => (p ? { ...p, photo_url: updated.photo_url } : p))
     } catch (err) {
       notify(err instanceof Error ? err.message : String(err), true)
     }
@@ -112,8 +113,8 @@ export function ProfileSection() {
               </div>
             </div>
             <div className="file-row">
-              {profile.cv_url ? (
-                <a className="file-doc" href={profile.cv_url} target="_blank" rel="noreferrer" aria-label="Apri il CV attuale">
+              {cv?.cv_url ? (
+                <a className="file-doc" href={cv.cv_url} target="_blank" rel="noreferrer" aria-label="Apri il CV attuale">
                   <Icon name="fileText" size={26} />
                   <span>PDF</span>
                   <span className="file-ok" aria-hidden="true"><Icon name="check" size={11} strokeWidth={3} /></span>
@@ -123,16 +124,16 @@ export function ProfileSection() {
               )}
               <div className="file-info">
                 <h2>Curriculum</h2>
-                <span className="panel-hint">{profile.cv_url ? (
-                  <>Caricato{profile.cv_size ? ` · ${formatSize(profile.cv_size)}` : ''} · <a href={profile.cv_url} target="_blank" rel="noreferrer">apri ↗</a></>
+                <span className="panel-hint">{cv?.cv_url ? (
+                  <>{cv.cv_source ? 'Creato dal generatore, si aggiorna da solo' : 'Caricato a mano'}{cv.cv_size ? ` · ${formatSize(cv.cv_size)}` : ''} · <a href={cv.cv_url} target="_blank" rel="noreferrer">apri ↗</a></>
                 ) : 'Nessun file: il pulsante "Scarica il CV" è nascosto'}</span>
-                <span className="panel-hint">Chiunque visiti il sito può scaricarlo: non metterci indirizzo, telefono o altri dati riservati.</span>
+                <span className="panel-hint">Un PDF caricato a mano non si aggiorna da solo e chiunque può scaricarlo: non metterci indirizzo, telefono o altri dati riservati.</span>
                 <div className="file-actions">
                   <label className="btn btn-ghost file-btn" style={{ minHeight: 40, fontSize: 14 }}>
                     <Icon name="upload" size={15} />Carica PDF
                     <input type="file" accept="application/pdf" onChange={(e) => upload('cv', e)} />
                   </label>
-                  {profile.cv_url && <button type="button" className="btn btn-danger" style={{ minHeight: 40, fontSize: 14 }} onClick={() => removeFile('cv')}>Rimuovi</button>}
+                  {cv?.cv_url && <button type="button" className="btn btn-danger" style={{ minHeight: 40, fontSize: 14 }} onClick={() => removeFile('cv')}>Rimuovi</button>}
                 </div>
               </div>
             </div>

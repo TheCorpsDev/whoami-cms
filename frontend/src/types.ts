@@ -30,6 +30,18 @@ export type Profile = Review & {
   cv_size: number | null
   /** Private CV data: returned by the admin API only, never by the public one. */
   cv_details?: CvDetails
+  cv_source?: CvSource | null
+}
+
+/** How the published CV was generated; null when it was uploaded by hand. */
+export type CvSource = {
+  locale: Locale
+  photo: boolean
+  projects: boolean
+  certifications: boolean
+  /** Fingerprint of the content it was built from. */
+  hash: string
+  updated_at: string
 }
 
 export type CvDetails = {
