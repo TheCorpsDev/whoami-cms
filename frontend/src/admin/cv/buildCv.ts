@@ -6,7 +6,8 @@ import { circlePhoto } from './photo'
 
 export type CvOptions = { photo: boolean; projects: boolean; certifications: boolean }
 
-type Params = { data: Portfolio; details: CvDetails; locale: Locale; options: CvOptions }
+/** `details` is null for the public version: the private data never reaches the PDF, so nothing can be recovered from it. */
+type Params = { data: Portfolio; details: CvDetails | null; locale: Locale; options: CvOptions }
 
 const PAGE_HEIGHT = 841.89
 const SIDEBAR = 180
@@ -24,7 +25,7 @@ const LABELS = {
     genders: { Maschile: 'Maschile', Femminile: 'Femminile' } as Record<string, string>,
     languages: 'Lingue', birth: 'Data di nascita', nationality: 'Nazionalità', gender: 'Sesso', license: 'Patente',
     present: 'Attuale', technologies: 'Tecnologie', followed: 'Progetto seguito', hours: 'ore', scale: 'Livello: da 1 punto (base) a 4 (esperto)',
-    credential: 'ID credenziale', online: 'Online',
+    credential: 'ID credenziale', online: 'Online', onRequest: 'Email e telefono su richiesta, dal modulo contatti',
   },
   en: {
     work: 'Work experience', education: 'Education and training', projects: 'Personal projects',
@@ -32,7 +33,7 @@ const LABELS = {
     genders: { Maschile: 'Male', Femminile: 'Female' } as Record<string, string>,
     languages: 'Languages', birth: 'Date of birth', nationality: 'Nationality', gender: 'Gender', license: 'Driving licence',
     present: 'Present', technologies: 'Technologies', followed: 'Project followed', hours: 'hours', scale: 'Level: 1 dot (basic) to 4 (expert)',
-    credential: 'Credential ID', online: 'Online',
+    credential: 'Credential ID', online: 'Online', onRequest: 'Email and phone on request, through the contact form',
   },
 } as const
 
@@ -66,7 +67,10 @@ function birthDate(value: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: locale === 'it' ? '2-digit' : 'long', year: 'numeric' }).format(date)
 }
 
-/** Builds the CV from the published content and the private details; returns the PDF. */
+/**
+ * Builds the CV from the published content; returns the PDF. With the private details it is the
+ * full version, without them it is the public one: city instead of address, no e-mail or phone.
+ */
 export async function buildCv({ data, details, locale, options }: Params): Promise<Blob> {
   const [pdfMakeModule, fonts] = await Promise.all([import('pdfmake/build/pdfmake'), import('pdfmake/build/vfs_fonts')])
   // CommonJS package: the dev server exposes it under `default`, the production build on the module itself.
@@ -114,9 +118,14 @@ export async function buildCv({ data, details, locale, options }: Params): Promi
   })
 
   const contacts: Content[] = []
-  if (details.address) contacts.push(contactRow('pin', details.address))
-  if (profile.email) contacts.push(contactRow('mail', profile.email, `mailto:${profile.email}`))
-  if (details.phone) contacts.push(contactRow('phone', details.phone, `tel:${details.phone.replace(/\s+/g, '')}`))
+  const place = details?.address || t(profile.location)
+  if (place) contacts.push(contactRow('pin', place))
+  if (details) {
+    if (profile.email) contacts.push(contactRow('mail', profile.email, `mailto:${profile.email}`))
+    if (details.phone) contacts.push(contactRow('phone', details.phone, `tel:${details.phone.replace(/\s+/g, '')}`))
+  } else {
+    contacts.push(contactRow('mail', T.onRequest, `${window.location.origin}/#contatti`))
+  }
   contacts.push(contactRow('globe', window.location.host, `${window.location.origin}/`))
   if (profile.github_url) contacts.push(contactRow('github', stripProtocol(profile.github_url), profile.github_url))
   if (profile.linkedin_url) contacts.push(contactRow('linkedin', stripProtocol(profile.linkedin_url).replace(/^www\./, ''), profile.linkedin_url))
@@ -125,10 +134,12 @@ export async function buildCv({ data, details, locale, options }: Params): Promi
   const personalRow = (label: string, value?: string) => {
     if (value) personal.push({ text: [{ text: `${label}: `, bold: true }, value], fontSize: 8.4, color: '#e8eaf5', margin: [0, 0, 0, 4] })
   }
-  personalRow(T.birth, details.birth_date ? birthDate(details.birth_date, locale) : undefined)
-  personalRow(T.nationality, details.nationality)
-  personalRow(T.gender, details.gender && (T.genders[details.gender] ?? details.gender))
-  personalRow(T.license, details.driving_license)
+  if (details) {
+    personalRow(T.birth, details.birth_date ? birthDate(details.birth_date, locale) : undefined)
+    personalRow(T.nationality, details.nationality)
+    personalRow(T.gender, details.gender && (T.genders[details.gender] ?? details.gender))
+    personalRow(T.license, details.driving_license)
+  }
 
   const languages: Content[] = profile.languages.map((language) => ({
     text: [{ text: `${t(language.name)}  `, bold: true }, levelLabel(language.level, locale)],
@@ -230,7 +241,7 @@ export async function buildCv({ data, details, locale, options }: Params): Promi
     main.push({ text: T.scale, fontSize: 7.4, italics: true, color: MUTED, margin: [0, 0, 0, 2] })
   }
 
-  if (details.privacy_notice) {
+  if (details?.privacy_notice) {
     main.push({ text: details.privacy_notice, fontSize: 7.4, italics: true, color: MUTED, margin: [0, 14, 0, 0] })
   }
 

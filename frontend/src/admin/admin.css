@@ -34,6 +34,12 @@
 }
 .cv-options { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; }
 .cv-options .choice { min-width: 260px; }
+/* Full and public CV side by side, stacked on the phone. */
+.cv-versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 18px; }
+.cv-version { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.cv-version h3 { margin: 0; font-size: 16px; }
+.cv-version .panel-hint { line-height: 1.5; }
+.cv-version .file-actions { margin-top: auto; padding-top: 6px; }
 /* Mutually exclusive choices shown as buttons; the selected one can be clicked again to clear it. */
 .choice { display: flex; gap: 4px; padding: 4px; min-height: 46px; border-radius: 10px; border: 1px solid var(--line-input); background: var(--bg); }
 .choice button { flex: 1 1 0; min-height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; transition: background .2s, color .2s; }

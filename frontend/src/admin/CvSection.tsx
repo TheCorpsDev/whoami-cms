@@ -19,11 +19,16 @@ const GENDERS = [
   { value: 'Femminile', label: 'Femmina' },
 ]
 
+/** The full CV is only for the admin to send; the public one is the only version that can be published. */
+type Version = 'full' | 'public'
+type Action = 'preview' | 'download' | 'publish'
+
 const formatSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /**
- * Builds the CV as a PDF from the published content and the private details of the
- * profile. It runs in the browser: the PDF library is loaded only when needed.
+ * Builds the CV as a PDF from the published content, in two versions: full, with the
+ * private details of the profile, and public, without them. It runs in the browser:
+ * the PDF library is loaded only when needed.
  */
 export function CvSection() {
   const call = useAdminApi()
@@ -32,7 +37,7 @@ export function CvSection() {
   const [admin, setAdmin] = useState<Profile | null>(null)
   const [locale, setLocale] = useState<Locale>('it')
   const [options, setOptions] = useState<CvOptions>({ photo: true, projects: true, certifications: true })
-  const [busy, setBusy] = useState<'preview' | 'download' | 'publish' | null>(null)
+  const [busy, setBusy] = useState<`${Version}-${Action}` | null>(null)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [saving, setSaving] = useState(false)
   const loaded = useRef(false)
@@ -48,20 +53,22 @@ export function CvSection() {
       .catch((err) => notify(err instanceof Error ? err.message : String(err), true))
   }, [call, notify])
 
-  async function build(): Promise<Blob> {
+  async function build(version: Version): Promise<Blob> {
     if (!data || !admin) throw new Error('Dati non ancora caricati')
     const { buildCv } = await import('./cv/buildCv')
-    return buildCv({ data, details: admin.cv_details ?? {}, locale, options })
+    return buildCv({ data, details: version === 'full' ? admin.cv_details ?? {} : null, locale, options })
   }
 
   const fileName = () => `CV-${(data?.profile.name ?? 'cv').replace(/\s+/g, '-')}-${locale}.pdf`
 
-  async function run(kind: 'preview' | 'download' | 'publish') {
-    setBusy(kind)
+  async function run(version: Version, kind: Exclude<Action, 'publish'>): Promise<void>
+  async function run(version: 'public', kind: 'publish'): Promise<void>
+  async function run(version: Version, kind: Action) {
+    setBusy(`${version}-${kind}`)
     // The preview opens a tab: do it now, inside the click, or the browser blocks it.
     const tab = kind === 'preview' ? window.open('', '_blank') : null
     try {
-      const blob = await build()
+      const blob = await build(version)
       if (kind === 'publish') {
         const body = new FormData()
         body.append('cv', new File([blob], fileName(), { type: 'application/pdf' }))
@@ -118,11 +125,11 @@ export function CvSection() {
         <div>
           <span className="eyebrow" style={{ fontSize: 12 }}>// cv</span>
           <h1>CV</h1>
-          <p>Genera il CV in PDF con i contenuti pubblicati sul sito e i dati riservati del profilo.</p>
+          <p>Genera il CV in PDF con i contenuti del sito: uno completo da inviare a chi vuoi, uno senza dati riservati per i visitatori.</p>
         </div>
       </div>
 
-      <Panel title="Genera" hint="Il PDF nasce nel tuo browser: i dati riservati non lasciano questa pagina finché non pubblichi il file.">
+      <Panel title="Genera" hint="Il PDF nasce nel tuo browser: i dati riservati non lasciano questa pagina.">
         <div className="cv-options">
           <ChoiceField label="Lingua del CV" value={locale} onChange={(v) => setLocale(v as Locale)} options={LOCALES} clearable={false} />
           <div className="f">
@@ -135,25 +142,40 @@ export function CvSection() {
           </div>
         </div>
         {locale === 'en' && <span className="panel-hint">Se un testo inglese manca, nel CV compare quello italiano.</span>}
-        {missing && admin && (
-          <div className="review-note" style={{ marginTop: 14 }}>
-            <span>Nessun dato riservato inserito (data di nascita, telefono, indirizzo): il CV li lascerà fuori. Compilali nel riquadro qui sotto.</span>
+        <div className="cv-versions">
+          <div className="cv-version">
+            <h3>Completo</h3>
+            <span className="panel-hint">Con email, telefono, indirizzo e gli altri dati riservati. Si può solo scaricare: lo invii tu a chi vuoi.</span>
+            {missing && admin && (
+              <div className="review-note">
+                <span>Nessun dato riservato inserito (data di nascita, telefono, indirizzo): il CV li lascerà fuori. Compilali nel riquadro qui sotto.</span>
+              </div>
+            )}
+            <div className="file-actions">
+              <button type="button" className="btn btn-ghost" disabled={!data || busy !== null} onClick={() => run('full', 'preview')}>
+                <Icon name="fileText" size={16} />{busy === 'full-preview' ? 'Creo il PDF…' : 'Anteprima'}
+              </button>
+              <button type="button" className="btn btn-primary" disabled={!data || busy !== null} onClick={() => run('full', 'download')}>
+                <Icon name="download" size={16} />{busy === 'full-download' ? 'Creo il PDF…' : 'Scarica il PDF'}
+              </button>
+            </div>
           </div>
-        )}
-        <div className="file-actions" style={{ marginTop: 18 }}>
-          <button type="button" className="btn btn-ghost" disabled={!data || busy !== null} onClick={() => run('preview')}>
-            <Icon name="fileText" size={16} />{busy === 'preview' ? 'Creo il PDF…' : 'Anteprima'}
-          </button>
-          <button type="button" className="btn btn-ghost" disabled={!data || busy !== null} onClick={() => run('download')}>
-            <Icon name="download" size={16} />{busy === 'download' ? 'Creo il PDF…' : 'Scarica il PDF'}
-          </button>
-          <button type="button" className="btn btn-primary" disabled={!data || busy !== null} onClick={() => run('publish')}>
-            <Icon name="upload" size={16} />{busy === 'publish' ? 'Pubblico…' : 'Pubblica come CV del sito'}
-          </button>
+          <div className="cv-version">
+            <h3>Pubblico</h3>
+            <span className="panel-hint">Senza dati riservati: al loro posto la città e il rimando al modulo contatti. È quello che i visitatori scaricano dal sito.</span>
+            <div className="file-actions">
+              <button type="button" className="btn btn-ghost" disabled={!data || busy !== null} onClick={() => run('public', 'preview')}>
+                <Icon name="fileText" size={16} />{busy === 'public-preview' ? 'Creo il PDF…' : 'Anteprima'}
+              </button>
+              <button type="button" className="btn btn-primary" disabled={!data || busy !== null} onClick={() => run('public', 'publish')}>
+                <Icon name="upload" size={16} />{busy === 'public-publish' ? 'Pubblico…' : 'Pubblica sul sito'}
+              </button>
+            </div>
+          </div>
         </div>
       </Panel>
 
-      <Panel title="Dati per il CV" hint="Riservati: non compaiono mai nel sito pubblico, servono solo a generare il CV.">
+      <Panel title="Dati per il CV" hint="Riservati: compaiono solo nel CV completo, mai nel sito né nel CV pubblico.">
         <form onSubmit={saveDetails} noValidate>
           <ErrorsContext.Provider value={errors}>
             <div className="fields">
@@ -168,7 +190,7 @@ export function CvSection() {
           </ErrorsContext.Provider>
           <div className="file-actions" style={{ marginTop: 18 }}>
             <button type="submit" className="btn btn-primary" disabled={!admin || saving}>{saving ? 'Salvataggio…' : 'Salva i dati'}</button>
-            <span className="panel-hint">Il PDF usa quello che vedi qui, anche prima di salvare.</span>
+            <span className="panel-hint">Il CV completo usa quello che vedi qui, anche prima di salvare.</span>
           </div>
         </form>
       </Panel>
@@ -176,7 +198,7 @@ export function CvSection() {
       <Panel title="CV pubblicato">
         {admin?.cv_url ? (
           <span className="panel-hint">
-            <a href={admin.cv_url} target="_blank" rel="noreferrer">Apri il CV attuale</a>{admin.cv_size ? ` · ${formatSize(admin.cv_size)}` : ''}. «Pubblica» lo sostituisce; puoi sempre caricarne uno tuo da Profilo.
+            <a href={admin.cv_url} target="_blank" rel="noreferrer">Apri il CV attuale</a>{admin.cv_size ? ` · ${formatSize(admin.cv_size)}` : ''}. «Pubblica sul sito» lo sostituisce. Se ne carichi uno tuo da Profilo, chiunque potrà leggere tutto quello che contiene.
           </span>
         ) : (
           <span className="panel-hint">Nessun CV pubblicato: il pulsante «Scarica il CV» del sito è nascosto.</span>
