@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { api } from '../lib/api'
+import { cvFileName } from '../lib/derived'
 import { useLang } from '../lib/lang'
 import type { Portfolio } from '../types'
 import { Hero } from './Hero'
@@ -149,7 +150,7 @@ function Contact({ data, num }: { data: Portfolio; num: number }) {
           {profile.email && <a href={`mailto:${profile.email}`}><span className="icon-tile"><Icon name="mail" /></span>{profile.email}</a>}
           {profile.linkedin_url && <a href={profile.linkedin_url} target="_blank" rel="noreferrer"><span className="icon-tile"><Icon name="linkedin" /></span>{profile.linkedin_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
           {profile.github_url && <a href={profile.github_url} target="_blank" rel="noreferrer"><span className="icon-tile"><Icon name="github" /></span>{profile.github_url.replace(/^https?:\/\/(www\.)?/, '')}</a>}
-          {profile.cv_url && <a href={profile.cv_url} download><span className="icon-tile"><Icon name="download" /></span>{ui.cv}</a>}
+          {profile.cv_url && <a href={profile.cv_url} download={cvFileName(profile.name)}><span className="icon-tile"><Icon name="download" /></span>{ui.cv}</a>}
         </div>
       </div>
       <form className="form" onSubmit={submit}>

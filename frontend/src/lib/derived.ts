@@ -22,6 +22,9 @@ export function experienceLength(data: Portfolio): { value: string; years: boole
   return { value: months % 12 ? `${years}+` : String(years), years: true }
 }
 
+/** Name of the downloaded CV: on the server the file has a random one. */
+export const cvFileName = (name: string) => `CV - ${name}.pdf`
+
 /** Every distinct technology listed in the stack groups. */
 export function stackSize(data: Portfolio): number {
   return new Set(data.skill_groups.flatMap((g) => g.items.map((i) => i.name))).size

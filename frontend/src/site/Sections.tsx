@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Icon } from '../components/Icon'
-import { currentJob, experienceLength, highlightParts, stackSize } from '../lib/derived'
+import { currentJob, cvFileName, experienceLength, highlightParts, stackSize } from '../lib/derived'
 import { useLang } from '../lib/lang'
 import { SKILL_LEVELS, skillLevel } from '../lib/skills'
 import { LANGUAGE_STEPS, levelLabel, levelSteps } from '../lib/languages'
@@ -55,7 +55,7 @@ function ProfileCard({ data }: { data: Portfolio }) {
         {languages && <div><dt>{ui.facts.languages}</dt><dd>{languages}</dd></div>}
       </dl>
       <div className="id-card-actions">
-        {profile.cv_url && <a className="btn btn-primary" href={profile.cv_url} download><Icon name="download" size={16} />{ui.downloadCv}</a>}
+        {profile.cv_url && <a className="btn btn-primary" href={profile.cv_url} download={cvFileName(profile.name)}><Icon name="download" size={16} />{ui.downloadCv}</a>}
         {profile.github_url && <a className="btn btn-ghost btn-icon" href={profile.github_url} aria-label="GitHub" target="_blank" rel="noreferrer"><Icon name="github" size={18} /></a>}
         {profile.linkedin_url && <a className="btn btn-ghost btn-icon" href={profile.linkedin_url} aria-label="LinkedIn" target="_blank" rel="noreferrer"><Icon name="linkedin" size={18} /></a>}
       </div>
