@@ -25,6 +25,17 @@ export function experienceLength(data: Portfolio): { value: string; years: boole
 /** Name of the downloaded CV: on the server the file has a random one. */
 export const cvFileName = (name: string) => `CV - ${name}.pdf`
 
+const STORES: Record<string, string> = {
+  'apps.microsoft.com': 'Microsoft Store',
+  'apps.apple.com': 'App Store',
+  'play.google.com': 'Google Play',
+}
+
+/** Name of the app store a link points to, or null when it is not a known one. */
+export function storeName(url: string): string | null {
+  return URL.canParse(url) ? STORES[new URL(url).hostname] ?? null : null
+}
+
 /** Every distinct technology listed in the stack groups. */
 export function stackSize(data: Portfolio): number {
   return new Set(data.skill_groups.flatMap((g) => g.items.map((i) => i.name))).size

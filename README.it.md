@@ -34,7 +34,7 @@ whoami-cms è un portfolio personale per sviluppatori che possiedi e modifichi d
 - **Chi sono** con una frase d'apertura, la tua storia e numeri calcolati dai tuoi dati: anni di esperienza, progetti personali, certificazioni, tecnologie nello stack.
 - **Stack** raggruppato per area, con un livello per ogni competenza (base, intermedio, avanzato, esperto) mostrato a tacche; **lingue** con livelli CEFR.
 - **Esperienza** con ruolo, azienda, date, descrizione, tecnologie e i progetti seguiti, ognuno una card cliccabile.
-- **Progetti personali** con una card in evidenza e una griglia filtrabile (app, librerie, infrastruttura), con link a repository, demo o pagina del pacchetto.
+- **Progetti personali** con una card in evidenza e una griglia filtrabile (app, librerie, infrastruttura), con link a repository, demo, store o pagina del pacchetto.
 - **Formazione** e **certificazioni**, con codici credenziale e link di verifica. I percorsi passati si possono nascondere invece di eliminarli.
 - **Modulo contatti** con campo trappola (honeypot) e limite di richieste. I messaggi restano nell'admin e arrivano anche via email.
 - **PWA installabile**: la aggiungi alla schermata Home e si apre anche offline con gli ultimi contenuti visti.

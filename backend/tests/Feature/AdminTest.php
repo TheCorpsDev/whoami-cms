@@ -151,6 +151,38 @@ class AdminTest extends TestCase
         $this->assertNull(Project::query()->find($id));
     }
 
+    public function test_project_store_link_is_saved_and_published(): void
+    {
+        $this->login();
+        $url = 'https://apps.microsoft.com/detail/EXAMPLE';
+        $project = ['slug' => 'desk', 'name' => 'Desk', 'category' => 'app', 'label' => ['it' => 'App'], 'description' => ['it' => 'x'], 'features' => ['it' => ''], 'tech' => []];
+
+        $this->postJson('/api/admin/projects', [...$project, 'store_url' => 'javascript:alert(1)'])
+            ->assertUnprocessable()->assertJsonValidationErrors('store_url');
+        $this->postJson('/api/admin/projects', [...$project, 'store_url' => $url])->assertCreated();
+
+        $published = collect($this->getJson('/api/portfolio')->json('projects'))->firstWhere('slug', 'desk');
+        $this->assertSame($url, $published['store_url']);
+        $this->assertNull($published['package_url']);
+    }
+
+    public function test_store_links_saved_as_packages_are_moved(): void
+    {
+        $migration = require database_path('migrations/2027_01_02_000001_add_store_url_to_projects.php');
+        $migration->down();
+
+        $store = 'https://apps.microsoft.com/detail/EXAMPLE';
+        $package = 'https://packagist.org/packages/example/demo';
+        [$app, $library] = Project::query()->ordered()->limit(2)->pluck('id');
+        Project::query()->whereKey($app)->update(['package_url' => $store]);
+        Project::query()->whereKey($library)->update(['package_url' => $package]);
+
+        $migration->up();
+
+        $this->assertSame([$store, null], array_values(Project::query()->find($app)->only(['store_url', 'package_url'])));
+        $this->assertSame([null, $package], array_values(Project::query()->find($library)->only(['store_url', 'package_url'])));
+    }
+
     public function test_duplicate_project_slug_is_rejected(): void
     {
         $this->login();

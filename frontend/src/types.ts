@@ -84,6 +84,7 @@ export type Project = Sortable & {
   tech: string[]
   repo_url: string | null
   demo_url: string | null
+  store_url: string | null
   package_url: string | null
   featured: boolean
 }

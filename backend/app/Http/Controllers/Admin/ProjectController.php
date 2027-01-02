@@ -31,6 +31,7 @@ class ProjectController extends ContentController
             ...self::tags('tech'),
             'repo_url' => ['nullable', 'url:https,http', 'max:255'],
             'demo_url' => ['nullable', 'url:https,http', 'max:255'],
+            'store_url' => ['nullable', 'url:https,http', 'max:255'],
             'package_url' => ['nullable', 'url:https,http', 'max:255'],
             'featured' => ['boolean'],
             'visible' => ['boolean'],

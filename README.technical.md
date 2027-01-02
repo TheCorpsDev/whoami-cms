@@ -103,7 +103,7 @@ To change the password run `php artisan admin:hash-password` (at least 12 charac
 |---|---|
 | **Profile** | Name, role, hero phrases, short bio, about text and headline, three highlights, languages (CEFR levels), contacts, "open to opportunities" badge, photo and CV. |
 | **Experience** | Role, company, dates, description, technologies and "followed projects". A line with a URL in brackets becomes a link. |
-| **Projects** | Name, label, category, description, features, technologies, repository, demo and package links. The first "featured" project becomes the large card. |
+| **Projects** | Name, label, category, description, features, technologies, repository, demo, store and package links. The store button takes its name from the link (Microsoft Store, App Store, Google Play). The first "featured" project becomes the large card. |
 | **Education** | Title, institution, dates, grade. Hide a past entry instead of deleting it. |
 | **Certifications** | Name, issuer, date, credential id and verification link. |
 | **Skills** | Groups with items and a level (basic, intermediate, advanced, expert). |
