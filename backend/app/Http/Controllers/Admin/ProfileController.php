@@ -133,9 +133,27 @@ class ProfileController extends Controller
 
     public function uploadCv(Request $request): JsonResponse
     {
-        $request->validate(['cv' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
+        $data = $request->validate([
+            'cv' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            // Sent by the generator only: a PDF uploaded by hand must never be rebuilt.
+            'source' => ['sometimes', 'array'],
+            'source.locale' => ['required_with:source', Rule::in(Translations::LOCALES)],
+            'source.photo' => ['required_with:source', 'boolean'],
+            'source.projects' => ['required_with:source', 'boolean'],
+            'source.certifications' => ['required_with:source', 'boolean'],
+            'source.hash' => ['required_with:source', 'string', 'regex:/^[0-9a-f]{64}$/'],
+        ]);
 
-        return $this->replaceFile('cv_path', $request->file('cv')->store('cv', 'public'));
+        $source = isset($data['source']) ? [
+            'locale' => $data['source']['locale'],
+            'photo' => (bool) $data['source']['photo'],
+            'projects' => (bool) $data['source']['projects'],
+            'certifications' => (bool) $data['source']['certifications'],
+            'hash' => $data['source']['hash'],
+            'updated_at' => now()->toIso8601String(),
+        ] : null;
+
+        return $this->replaceFile('cv_path', $request->file('cv')->store('cv', 'public'), ['cv_source' => $source]);
     }
 
     public function deletePhoto(): JsonResponse
@@ -145,18 +163,21 @@ class ProfileController extends Controller
 
     public function deleteCv(): JsonResponse
     {
-        return $this->replaceFile('cv_path', null);
+        return $this->replaceFile('cv_path', null, ['cv_source' => null]);
     }
 
-    private function replaceFile(string $column, ?string $path): JsonResponse
+    /** @param  array<string, mixed>  $extra */
+    private function replaceFile(string $column, ?string $path, array $extra = []): JsonResponse
     {
         $profile = Profile::current();
+        $previous = $profile->{$column};
 
-        if ($profile->{$column}) {
-            Storage::disk('public')->delete($profile->{$column});
+        // The new file goes live before the old one disappears.
+        $profile->update([$column => $path, ...$extra]);
+
+        if ($previous) {
+            Storage::disk('public')->delete($previous);
         }
-
-        $profile->update([$column => $path]);
 
         return response()->json(new ProfileResource($profile));
     }

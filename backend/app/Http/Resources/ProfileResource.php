@@ -35,6 +35,7 @@ class ProfileResource extends JsonResource
             // Only the admin needs to know which English texts are still to review.
             // Private CV data: the public API never returns it.
             'cv_details' => $this->when($request->is('api/admin/*'), fn () => $this->cv_details ?? (object) []),
+            'cv_source' => $this->when($request->is('api/admin/*'), fn () => $this->cv_source),
             'auto_translated' => $this->when($request->is('api/admin/*'), fn () => $this->auto_translated ?? []),
             'cv_size' => $this->cv_path && Storage::disk('public')->exists($this->cv_path) ? Storage::disk('public')->size($this->cv_path) : null,
         ];

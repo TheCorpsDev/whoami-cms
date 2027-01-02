@@ -102,6 +102,38 @@ class AdminTest extends TestCase
         $this->getJson('/api/admin/profile')->assertJsonPath('cv_details', []);
     }
 
+    public function test_only_a_generated_cv_remembers_how_it_was_made(): void
+    {
+        Storage::fake('public');
+        $this->login();
+        $upload = fn (array $extra = []) => $this->post(
+            '/api/admin/profile/cv',
+            ['cv' => UploadedFile::fake()->createWithContent('cv.pdf', "%PDF-1.4\n%%EOF\n"), ...$extra],
+            ['Accept' => 'application/json'],
+        );
+        $source = ['locale' => 'it', 'photo' => '1', 'projects' => '1', 'certifications' => '0', 'hash' => str_repeat('a', 64)];
+
+        $first = $upload(['source' => $source])->assertOk()
+            ->assertJsonPath('cv_source.locale', 'it')
+            ->assertJsonPath('cv_source.photo', true)
+            ->assertJsonPath('cv_source.certifications', false)
+            ->json();
+        $this->assertNotNull($first['cv_source']['updated_at']);
+        $this->getJson('/api/portfolio')->assertJsonMissingPath('profile.cv_source');
+
+        // Uploaded by hand: the generator must leave it alone.
+        $second = $upload()->assertOk()->assertJsonPath('cv_source', null)->json();
+        $disk = Storage::disk('public');
+        $disk->assertMissing(str_replace('/storage/', '', $first['cv_url']));
+        $disk->assertExists(str_replace('/storage/', '', $second['cv_url']));
+
+        $upload(['source' => [...$source, 'locale' => 'fr', 'hash' => 'x']])
+            ->assertUnprocessable()->assertJsonValidationErrors(['source.locale', 'source.hash']);
+
+        $upload(['source' => $source])->assertOk();
+        $this->deleteJson('/api/admin/profile/cv')->assertOk()->assertJsonPath('cv_source', null)->assertJsonPath('cv_url', null);
+    }
+
     public function test_login_is_refused_when_no_hash_is_configured(): void
     {
         config(['portfolio.admin_password_hash' => null]);

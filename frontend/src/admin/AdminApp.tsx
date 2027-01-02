@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { api, ApiError } from '../lib/api'
 import '../site/site.css'
@@ -98,9 +98,12 @@ export default function AdminApp() {
   // on every render (e.g. when a toast appears) would reload the open section.
   const signOut = useCallback(() => setAuthed(false), [])
 
+  // A new message restarts the clock, or the timer of the previous one would close it too early.
+  const toastTimer = useRef<number | undefined>(undefined)
   const notify = useCallback((text: string, error = false) => {
     setToast({ text, error })
-    window.setTimeout(() => setToast(null), 3000)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), error ? 6000 : 3000)
   }, [])
 
   // Any 401 (expired session) sends the admin back to the login form.
